@@ -13,6 +13,7 @@ export default async function Enquiries() {
     service: String(d.service || ''), message: String(d.message || ''), page: String(d.page || ''), emailStatus: String(d.emailStatus || 'sent'),
     followedUp: !!d.followedUp, notes: String(d.notes || ''),
     kind: String(d.kind || 'enquiry'), source: String(d.source || ''), crmStatus: String(d.crmStatus || ''),
+    patientEmailStatus: String((d as { patientEmailStatus?: string }).patientEmailStatus || ''),
   }))
   return (
     <>

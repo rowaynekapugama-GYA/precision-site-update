@@ -1113,3 +1113,21 @@ UPDATES.push({
     return done
   },
 })
+
+// -------------------------- 17 December 2026: the website emails the price list
+UPDATES.push({
+  id: '2026-12-17-price-list-website-delivery',
+  description: 'Price list: the website emails the visitor the PDF link (Site Settings, Who emails the price list)',
+  apply(c) {
+    const pl = c.settings.priceList as unknown as { delivery?: string }
+    // "smileox" is what the earlier releases left; "website" is already right; anything else was set
+    // on purpose and stays as it is
+    if (pl.delivery === 'website') return []
+    if (pl.delivery === 'smileox' || !pl.delivery) {
+      pl.delivery = 'website'
+      return ['settings: price list delivery smileox -> website']
+    }
+    console.log(`content updates: price list delivery is "${pl.delivery}", left as it is`)
+    return []
+  },
+})

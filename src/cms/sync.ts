@@ -307,7 +307,8 @@ export function settingsFromDoc(d: Doc, media: MediaMap, docs?: MediaMap): Setti
     priceList: {
       file: plDoc && docs?.get(plDoc) ? mediaUrl(docs.get(plDoc)) : str(pl.file),
       ...(plDoc ? { fileDoc: plDoc } : {}),
-      delivery: pl.delivery === 'website' ? 'website' : 'smileox',
+      // the website sends the price list unless SmileOx is chosen (17 December 2026)
+      delivery: pl.delivery === 'smileox' ? 'smileox' : 'website',
       buttonLabel: str(pl.buttonLabel), consentText: str(pl.consentText), thankYou: str(pl.thankYou),
     },
     schemes: { hicaps: !!sc.hicaps, cdbsBulkBill: !!sc.cdbsBulkBill, dvaDirectBill: !!sc.dvaDirectBill },

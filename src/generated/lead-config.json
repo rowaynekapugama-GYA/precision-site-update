@@ -1,7 +1,17 @@
 {
  "phone": "(07) 3852 1160",
+ "practice": "Precision Dental",
+ "address": "S13/520 Wickham St, Fortitude Valley QLD 4006",
+ "site": "https://precisiondentistry.com.au",
+ "offer": {
+  "title": "New Patient Offer",
+  "price": "$229",
+  "inclusions": "Comprehensive examination, 2 intraoral X-rays, intraoral photos, scale and polish (professional clean) and fluoride treatment.",
+  "termsLine": "Ongoing offer for new patients. Additional X-rays or treatment are charged separately if required.",
+  "termsUrl": "https://precisiondentistry.com.au/new-patient-offer-terms/"
+ },
  "priceList": {
-  "delivery": "smileox",
+  "delivery": "website",
   "file": "https://precisiondentistry.com.au/downloads/precision-dental-price-list-2026-118de1bb6ba774f7.pdf",
   "link": "/downloads/precision-dental-price-list-2026-118de1bb6ba774f7.pdf"
  }

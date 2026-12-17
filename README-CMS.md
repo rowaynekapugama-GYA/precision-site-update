@@ -31,6 +31,10 @@ on a public page reads the database.
   its closest page (`data/legacy-redirects.json`), footer social links, enquiry form spam protection,
   16px form text on phones, keyboard and screen reader fixes, HSTS. See CHANGELOG.md and the audit
   report.
+- v3.11.1 (17 December 2026): the website emails the price list to the visitor (Site Settings, Price list, "Who emails the
+  price list" now defaults to "The website"); a send only counts when SMTP2GO lists no failed recipient; Enquiries show
+  "Price list email to visitor"; the thank-you only promises an email that was accepted. If a SmileOx automation also emails
+  the price list, turn its email off or visitors get two. `src/lib/smtp2go.ts`, `src/lib/price-list-email.ts`.
 - v3.11.0 (27 November 2026): the Contact page 3D tour loads only when a visitor presses "Start the 3D tour", with a
   plain "Open the 3D tour in a new tab" link. Its address is in **Site Settings, Practice details, Virtual tour link
   (Matterport)**: paste the Matterport share link (`https://my.matterport.com/show/?m=...`); only Matterport links are

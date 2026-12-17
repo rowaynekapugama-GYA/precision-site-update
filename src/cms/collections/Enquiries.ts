@@ -29,6 +29,16 @@ export const Enquiries: CollectionConfig = {
         { label: 'Email not set up', value: 'not-configured' },
       ],
     },
+    // price list requests: the email to the visitor with the price list link (17 December 2026)
+    {
+      name: 'patientEmailStatus', type: 'select',
+      options: [
+        { label: 'Price list emailed', value: 'sent' },
+        { label: 'Price list email failed', value: 'failed' },
+        { label: 'Not emailed by the website (SmileOx sends it)', value: 'not-sent' },
+        { label: 'Email not set up', value: 'not-configured' },
+      ],
+    },
     { name: 'followedUp', type: 'checkbox', defaultValue: false },
     { name: 'notes', type: 'textarea' },
   ],

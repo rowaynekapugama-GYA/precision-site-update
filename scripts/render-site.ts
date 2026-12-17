@@ -11,7 +11,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { loadContent } from '../src/content/load'
 import { renderSite, siteRoutes } from '../src/render/site'
-import { priceListFile } from '../src/render/priceList'
+import { priceListFile, sentenceList } from '../src/render/priceList'
+import { inclusionList, offerLive, offerPrice, withLeadDefaults } from '../src/render/leads'
+import { napAddress } from '../src/render/settings'
 
 const root = process.cwd()
 const pub = path.join(root, 'public')
@@ -49,10 +51,25 @@ fs.writeFileSync(path.join(root, 'src', 'generated', 'site-routes.json'), JSON.s
 const leadSettings = content.settings
 const plFile = priceListFile(leadSettings)
 const siteOrigin = (process.env.SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? 'https://' + process.env.VERCEL_PROJECT_PRODUCTION_URL : '') || 'https://precisiondentistry.com.au').replace(/\/+$/, '')
+// the New Patient Offer exactly as the Prices page shows it, for the price list email (17 December 2026)
+const offerS = withLeadDefaults(leadSettings)
+const offerIncl = offerLive(offerS) ? sentenceList(inclusionList(offerS)) : ''
+const offerTermsUrl = String(offerS.offer.termsUrl || '/new-patient-offer-terms/')
 fs.writeFileSync(path.join(root, 'src', 'generated', 'lead-config.json'), JSON.stringify({
   phone: leadSettings.phone,
+  practice: leadSettings.practiceName || 'Precision Dental',
+  address: napAddress(leadSettings),
+  site: siteOrigin,
+  offer: offerIncl ? {
+    title: offerS.offer.title || 'New Patient Offer',
+    price: offerPrice(offerS),
+    inclusions: offerIncl[0].toUpperCase() + offerIncl.slice(1) + '.',
+    termsLine: offerS.offer.termsLine || 'Terms and conditions apply.',
+    termsUrl: /^https?:\/\//i.test(offerTermsUrl) ? offerTermsUrl : siteOrigin + (offerTermsUrl.startsWith('/') ? offerTermsUrl : '/' + offerTermsUrl),
+  } : null,
   priceList: {
-    delivery: leadSettings.priceList?.delivery === 'website' ? 'website' : 'smileox',
+    // the website emails the price list unless Site Settings says SmileOx does (17 December 2026)
+    delivery: leadSettings.priceList?.delivery === 'smileox' ? 'smileox' : 'website',
     file: /^https?:\/\//i.test(plFile) ? plFile : siteOrigin + (plFile.startsWith('/') ? plFile : '/' + plFile),
     link: /^https?:\/\//i.test(plFile) ? plFile : (plFile.startsWith('/') ? plFile : '/' + plFile),
   },

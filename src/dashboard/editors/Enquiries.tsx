@@ -9,11 +9,16 @@ import { Icon } from '../ui/icons'
 export type Enquiry = {
   id: number | string; createdAt: string; name: string; phone: string; email: string; service: string
   message: string; page: string; emailStatus: string; followedUp: boolean; notes?: string
-  kind?: string; source?: string; crmStatus?: string
+  kind?: string; source?: string; crmStatus?: string; patientEmailStatus?: string
 }
 
 const STATUS: Record<string, [string, string]> = {
   sent: ['Emailed', 'good'], failed: ['Email failed', 'bad'], 'not-configured': ['Email not set up', 'warn'],
+}
+/** price list requests: did the visitor get the price list by email (17 December 2026) */
+const PATIENT: Record<string, [string, string]> = {
+  sent: ['Price list emailed', 'good'], failed: ['Price list email failed', 'bad'],
+  'not-sent': ['Price list: SmileOx', 'grey'], 'not-configured': ['Price list not emailed', 'warn'],
 }
 
 
@@ -57,7 +62,8 @@ export function EnquiriesTable({ initial }: { initial: Enquiry[] }) {
                   <td><a href={`tel:${r.phone.replace(/[^\d+]/g, '')}`}>{r.phone}</a><br /><a href={`mailto:${r.email}`}>{r.email}</a></td>
                   <td>{r.kind === 'price-list' ? <span className="chip blue">Price list</span> : r.service}</td>
                   <td className="muted">{r.page || '-'}</td>
-                  <td><span className={`chip ${STATUS[r.emailStatus]?.[1] ?? 'grey'}`}>{STATUS[r.emailStatus]?.[0] ?? r.emailStatus}</span></td>
+                  <td><span className={`chip ${STATUS[r.emailStatus]?.[1] ?? 'grey'}`}>{STATUS[r.emailStatus]?.[0] ?? r.emailStatus}</span>
+                    {r.kind === 'price-list' && r.patientEmailStatus ? <><br /><span className={`chip ${PATIENT[r.patientEmailStatus]?.[1] ?? 'grey'}`} style={{ marginTop: 4 }}>{PATIENT[r.patientEmailStatus]?.[0] ?? r.patientEmailStatus}</span></> : null}</td>
                   <td><label className="check"><input type="checkbox" checked={r.followedUp} onChange={(e) => follow(r, e.target.checked)} /><span className="sr-only">Followed up</span></label></td>
                 </tr>
                 {open === String(r.id) ? (

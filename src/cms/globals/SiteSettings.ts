@@ -119,7 +119,7 @@ export const SiteSettings: GlobalConfig = {
       name: 'priceList', type: 'group', fields: [
         { name: 'file', type: 'text' },
         { name: 'fileDoc', type: 'upload', relationTo: 'documents' },
-        { name: 'delivery', type: 'select', options: ['smileox', 'website'], defaultValue: 'smileox' },
+        { name: 'delivery', type: 'select', options: ['smileox', 'website'], defaultValue: 'website' },
         { name: 'buttonLabel', type: 'text' },
         { name: 'consentText', type: 'textarea' },
         { name: 'thankYou', type: 'textarea' },

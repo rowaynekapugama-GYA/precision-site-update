@@ -40,7 +40,7 @@ export const DEFAULTS = {
   reviews: { enabled: false, rating: '', count: '', url: '', logo: '' },
   priceList: {
     file: '',
-    delivery: 'smileox' as const,
+    delivery: 'website' as 'website' | 'smileox',
     buttonLabel: 'Email Me the Price List',
     consentText: 'I agree to Precision Dental emailing me the price list and contacting me about my enquiry. I can opt out at any time.',
     thankYou: 'Thank you. Our price list is on its way to your inbox. If it has not arrived within a few minutes, please check your junk folder or give us a call.',
@@ -233,6 +233,11 @@ export function reviewsBand(s: Settings): string {
 }
 
 // ------------------------------------------------------------ price list
+/** Shown in place of the thank-you message when the website did not email the price list. */
+export function priceListNoEmail(s: Settings): string {
+  return `Thank you. You can open the price list now using the button below. If you'd like a copy by email, please give us a call on ${s.phone || '(07) 3852 1160'}.`
+}
+
 export function priceListForm(s: Settings): string {
   const p = s.priceList
   const t = s.tracking
@@ -248,7 +253,9 @@ export function priceListForm(s: Settings): string {
     `<p class="form-status" role="status" aria-live="polite" data-pl-status></p>` +
     // once the details are in, the visitor can open the PDF straight away as well. The page never
     // carries the PDF's address: /api/price-list returns it only after a valid request (20 Oct 2026)
-    `<div class="pl-thanks" hidden data-pl-thanks><p>${esc(p.thankYou || DEFAULTS.priceList.thankYou)}</p>` +
+    // the email promise only shows once SMTP2GO has accepted the visitor's email (17 December 2026)
+    `<div class="pl-thanks" hidden data-pl-thanks><p data-pl-thanks-sent>${esc(p.thankYou || DEFAULTS.priceList.thankYou)}</p>` +
+    `<p data-pl-thanks-call hidden>${esc(priceListNoEmail(s))}</p>` +
     `<a class="btn btn-blue pl-pdf" href="/price-list/" hidden target="_blank" rel="noopener" data-pl-pdf>Open the price list (PDF) ${ICON_ARR}</a></div>` +
     `<div class="full"><button class="btn btn-dark" type="submit" data-pl-submit>${esc(p.buttonLabel || DEFAULTS.priceList.buttonLabel)} ${ICON_ARR}</button></div>` +
     `</form>`

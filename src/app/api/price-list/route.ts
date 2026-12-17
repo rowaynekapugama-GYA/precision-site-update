@@ -2,21 +2,25 @@
  * The gated price list (14 October 2026).
  *
  * A visitor gives first name, last name, email and mobile and ticks the consent box.
- * The lead then goes to SmileOx, tagged "Price List Download" with its lead source and
- * campaign details, and SmileOx's automation emails the price list:
+ * The lead goes to SmileOx, tagged "Price List Download" with its lead source and
+ * campaign details:
  *
  *   - always: an email to the SmileOx intake address (SMILEOX_INTAKE_EMAIL), reception
  *     and GYA through SMTP2GO, laid out one "Label: value" per line so SmileOx can map it
  *   - when SMILEOX_WEBHOOK_URL is set: the same lead as JSON to SmileOx's webhook
  *     (Authorization: Bearer SMILEOX_WEBHOOK_SECRET when that is set)
- *   - only when Site Settings says the website sends the price list itself: an email
- *     to the visitor with a link to the PDF
+ *   - unless Site Settings says SmileOx sends the price list: an email to the visitor
+ *     with a link to the PDF (the default since 17 December 2026)
  *
- * Every submission is also saved to the dashboard's Enquiries list.
+ * Every submission is also saved to the dashboard's Enquiries list, with how each email went.
+ * The answer says whether the visitor's email was accepted (emailed), so the page only
+ * promises an email that SMTP2GO has taken.
  */
 import { logEnquiry } from '@/lib/enquiries'
 import leadConfig from '@/generated/lead-config.json'
 import { leadSource, normaliseMobile, ATTR_KEYS, type Attr } from '@/lib/leads'
+import { smtp2goSend } from '@/lib/smtp2go'
+import { patientEmail, type LeadConfig } from '@/lib/price-list-email'
 
 export const dynamic = 'force-dynamic'
 
@@ -44,24 +48,8 @@ export async function GET() {
 
 const clean = (v: unknown, max = 200) => String(v ?? '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, max)
 
-async function smtp2go(apiKey: string, payload: Record<string, unknown>): Promise<boolean> {
-  try {
-    const r = await fetch(process.env.SMTP2GO_ENDPOINT || 'https://api.smtp2go.com/v3/email/send', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Smtp2go-Api-Key': apiKey },
-      body: JSON.stringify({ sender: `Precision Dental Website <${FROM}>`, ...payload }),
-    })
-    const data = await r.json().catch(() => ({}))
-    if (!r.ok || (data?.data && data.data.succeeded === 0)) {
-      console.error('SMTP2GO error', JSON.stringify(data))
-      return false
-    }
-    return true
-  } catch (err) {
-    console.error('SMTP2GO request failed', err)
-    return false
-  }
-}
+const LC = leadConfig as LeadConfig
+const PRACTICE = LC.practice || 'Precision Dental'
 
 export async function POST(req: Request) {
   let body: Record<string, any> = {}
@@ -138,39 +126,56 @@ export async function POST(req: Request) {
   }
 
   // 2. the lead by email to the SmileOx intake address, reception and GYA
+  type Status = 'sent' | 'failed' | 'not-configured'
+  let practiceStatus: Status = 'not-configured'
+  // 3. the price list to the visitor, unless SmileOx sends it
+  const delivery = LC.priceList?.delivery === 'smileox' ? 'smileox' : 'website'
+  const pdfUrl = LC.priceList?.file || ''
+  let patientStatus: Status | 'not-sent' = delivery === 'smileox' ? 'not-sent' : 'not-configured'
+
   if (!apiKey) {
-    console.error('SMTP2GO_API_KEY is not set')
-    await logEnquiry({ ...record, emailStatus: 'not-configured', crmStatus: crm.join('; ') || 'SmileOx: not sent (email not set up)' })
-    return webhookOk ? json(200, { ok: true, pdf: PDF_LINK }) : json(500, { error: `The form is not set up yet. Please call ${PHONE}.` })
-  }
-  const extra = [intake, ...(process.env.PRICE_LIST_RECIPIENTS || process.env.ENQUIRY_RECIPIENTS || '').split(',')]
-    .map((s) => s.trim()).filter(Boolean)
-  const to = [...new Set([TO, ...extra])].filter((a) => a.toLowerCase() !== CC)
-  const cc = [CC]
-  const html = `<h2>Price list download</h2>\n<p>${rows.map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v)}`).join('<br>\n')}</p>\n` +
-    `<hr><p style="color:#667">Sent from precisiondentistry.com.au. SmileOx: tag this contact "${TAG}".</p>`
-  const sent = await smtp2go(apiKey, {
-    to, cc, reply_to: email, subject: `${TAG}: ${name}`, html_body: html,
-    text_body: `Price list download\n\n${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}\n`,
-  })
-  crm.push(intake ? (sent ? 'SmileOx intake email: sent' : 'SmileOx intake email: failed') : 'SmileOx intake address not set')
-
-  // 3. the price list itself, only when the website (not SmileOx) is set to send it
-  const file = leadConfig.priceList?.file || ''
-  if (sent && leadConfig.priceList?.delivery === 'website' && file) {
-    const ok = await smtp2go(apiKey, {
-      to: [email], subject: 'Your Precision Dental price list',
-      html_body: `<p>Hi ${esc(firstName)},</p><p>Thank you for your interest in Precision Dental. You can download our price list here:</p>` +
-        `<p><a href="${esc(file)}">Download the Precision Dental price list (PDF)</a></p>` +
-        `<p>Every mouth is different, so the cost of your treatment depends on your needs. After your examination we will give you a written treatment plan and quote.</p>` +
-        `<p>If you have any questions, call us on ${esc(PHONE)}.</p><p>Precision Dental<br>Fortitude Valley</p>`,
-      text_body: `Hi ${firstName},\n\nThank you for your interest in Precision Dental. You can download our price list here:\n${file}\n\nIf you have any questions, call us on ${PHONE}.\n\nPrecision Dental, Fortitude Valley\n`,
+    console.error('price-list: SMTP2GO_API_KEY is not set, so no email was sent (practice or visitor)')
+  } else {
+    const extra = [intake, ...(process.env.PRICE_LIST_RECIPIENTS || process.env.ENQUIRY_RECIPIENTS || '').split(',')]
+      .map((x) => x.trim()).filter(Boolean)
+    const to = [...new Set([TO, ...extra])].filter((x) => x.toLowerCase() !== CC)
+    const html = `<h2>Price list download</h2>\n<p>${rows.map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v)}`).join('<br>\n')}</p>\n` +
+      `<hr><p style="color:#667">Sent from precisiondentistry.com.au. SmileOx: tag this contact "${TAG}".</p>`
+    const lead = await smtp2goSend(apiKey, {
+      sender: `Precision Dental Website <${FROM}>`, to, cc: [CC], reply_to: email, subject: `${TAG}: ${name}`, html_body: html,
+      text_body: `Price list download\n\n${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}\n`,
     })
-    crm.push(ok ? 'Price list emailed by the website' : 'Price list email from the website failed')
-  }
+    practiceStatus = lead.ok ? 'sent' : 'failed'
+    if (!lead.ok) console.error(`price-list: practice email failed: ${lead.reason}`)
+    crm.push(intake ? (lead.ok ? 'SmileOx intake email: sent' : 'SmileOx intake email: failed') : 'SmileOx intake address not set')
 
-  await logEnquiry({ ...record, emailStatus: sent ? 'sent' : 'failed', crmStatus: crm.join('; ') })
-  if (!sent && !webhookOk) return json(502, { error: `Sorry, that did not send. Please call ${PHONE} and we will send you the price list.` })
+    if (delivery === 'website') {
+      if (!pdfUrl) {
+        console.error('price-list: no price list PDF address in the build, so the visitor was not emailed')
+        patientStatus = 'failed'
+      } else {
+        const m = patientEmail(LC, firstName, pdfUrl)
+        const sent = await smtp2goSend(apiKey, {
+          sender: `${PRACTICE} <${FROM}>`, to: [`${name} <${email}>`], reply_to: TO, subject: m.subject, html_body: m.html, text_body: m.text,
+        })
+        patientStatus = sent.ok ? 'sent' : 'failed'
+        if (!sent.ok) console.error(`price-list: visitor email failed: ${sent.reason}`)
+      }
+    }
+  }
+  crm.push(
+    patientStatus === 'sent' ? 'Price list emailed to the visitor by the website'
+      : patientStatus === 'failed' ? 'Price list email to the visitor failed'
+        : patientStatus === 'not-sent' ? 'Price list not emailed by the website (SmileOx sends it)'
+          : 'Price list not emailed (email not set up)')
+
+  const logged = await logEnquiry({
+    ...record, emailStatus: practiceStatus, patientEmailStatus: patientStatus, crmStatus: crm.join('; '),
+  })
+  // the lead reached nobody: say so, so the visitor calls instead
+  if (practiceStatus !== 'sent' && !webhookOk && !logged) {
+    return json(502, { error: `Sorry, that did not send. Please call ${PHONE} and we will send you the price list.` })
+  }
   // the PDF's address is only ever given out here, after a valid request
-  return json(200, { ok: true, pdf: PDF_LINK })
+  return json(200, { ok: true, pdf: PDF_LINK, emailed: patientStatus === 'sent' })
 }

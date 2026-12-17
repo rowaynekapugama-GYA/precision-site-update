@@ -118,6 +118,10 @@
           f.classList.add('is-done');
           var pdf=thanks&&thanks.querySelector('[data-pl-pdf]');
           if(pdf&&res.d&&typeof res.d.pdf==='string'&&/^(\/|https:\/\/)/.test(res.d.pdf)){pdf.href=res.d.pdf;pdf.hidden=false;}
+          // promise an email only when the website's email to the visitor was accepted (17 December 2026)
+          var mailed=!!(res.d&&res.d.emailed===true);
+          var ts=thanks&&thanks.querySelector('[data-pl-thanks-sent]'), tc=thanks&&thanks.querySelector('[data-pl-thanks-call]');
+          if(ts&&tc){ts.hidden=!mailed;tc.hidden=mailed;}
           if(thanks){thanks.hidden=false; thanks.setAttribute('tabindex','-1'); thanks.focus();}
           window.dataLayer.push({event:'price_list_download',form_location:location_,lead_source:at.utm_source||'website'});
           if(typeof window.gtag==='function'){

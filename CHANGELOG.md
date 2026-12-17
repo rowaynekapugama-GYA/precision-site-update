@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-12-17 - v3.11.1: price list emails arrive, and the page only promises what was sent
+
+Built on v3.11.0 (`main` 4f33386). Patients who asked for the price list were told "Our price list is on its way to your inbox", but nothing arrived. Site Settings had "Who emails the price list" on SmileOx, so the website never sent it, and the SmileOx automation that was meant to was not sending.
+
+- **The website now emails the patient the price list**, through SMTP2GO, straight away.
+  - "The website" is the new default. A one-time content update changes the live setting from "SmileOx" to "The website", once per database. A value set after that is kept.
+  - From the site's sender, Reply-To the practice (admin@precisiondentistry.com.au), subject "Your Precision Dental price list".
+  - HTML with a plain-text version: a button and a plain link to the PDF (no attachment), the practice phone and address, and the New Patient Offer exactly as the Prices page shows it, with its terms line.
+- **A real success check** (`src/lib/smtp2go.ts`): a send only counts when SMTP2GO answers 200, `data.succeeded` is at least 1 and `data.failed` is 0. A failure logs one line to Vercel (`price-list: ... failed: <reason>`, never the key).
+- **Enquiries** keep the practice email status as before, plus a new "Price list email to visitor" status: emailed, failed, not emailed (SmileOx sends it), or email not set up. It shows in the list and in the CSV.
+- **Honest thank-you:** the "on its way to your inbox" message only shows when SMTP2GO accepted the patient's email. Otherwise: "Thank you. You can open the price list now using the button below. If you'd like a copy by email, please give us a call on (07) 3852 1160." The "Open the price list (PDF)" button shows either way.
+- **A request still counts when email is down:** with no SMTP2GO key, or a failed send, the lead is saved in Enquiries and the visitor gets the PDF button and the call message (it used to show an error).
+- **Unchanged:** the practice and SmileOx lead email, the SmileOx webhook, the PDF and its address and noindex, the conversion events (`price_list_download`, `generate_lead`, Ads and Meta `Lead`), the attribution fields and the enquiry form.
+- **Database:** migration `20261217_094538_price_list_patient_email` (new Enquiries column, Site Settings default "website"). Content update `2026-12-17-price-list-website-delivery`.
+- Files:
+  - **New:** `src/lib/smtp2go.ts`, `src/lib/price-list-email.ts`, `migrations/20261217_094538_price_list_patient_email.ts` and `.json`
+  - **Changed:** `src/app/api/price-list/route.ts`, `src/lib/enquiries.ts`, `src/cms/collections/Enquiries.ts`, `src/cms/globals/SiteSettings.ts`, `src/cms/sync.ts`, `src/content/updates.ts`, `src/render/leads.ts`, `scripts/render-site.ts`, `src/dashboard/editors/SettingsForm.tsx`, `src/dashboard/editors/Enquiries.tsx`, `src/app/(dashboard)/admin/(app)/enquiries/page.tsx`, `src/app/api/dashboard/enquiries-csv/route.ts`, `public/assets/js/leads.js`, `migrations/index.ts`, `src/generated/lead-config.json`, `content/site-settings.json`, `package.json`, `package-lock.json`, `CHANGELOG.md`, `README-CMS.md`
+
 ## 2026-11-27 - v3.11.0: 3D tour on the Contact page loads when pressed, link in Site Settings
 
 Built on v3.10.0 (`main` 59820ec). The Contact page already had this Matterport tour (`https://my.matterport.com/show/?m=hwCcZceUKup`, added in the 9 October build) as an iframe that loaded as soon as it scrolled near. This release replaces that iframe; there is still one tour on the page.

@@ -242,10 +242,11 @@ export function SettingsForm({ initial, isAdmin }: { initial: S; isAdmin: boolea
               ? 'An uploaded PDF is being sent out. Remove it to go back to the built-in one.'
               : 'The designed October 2026 price list is built into the website. It is only handed out after someone fills in the form, so it is never linked on the site. To change a fee, ask GYA. Upload a PDF only if you need to send something different.'}</div>
           </div>
-          <Select label="Who emails the price list" value={s.priceList.delivery} onChange={(v) => setP({ delivery: v === 'website' ? 'website' : 'smileox' })}
-            options={[{ value: 'smileox', label: 'SmileOx automation (the contact is tagged Price List Download)' }, { value: 'website', label: 'The website, straight away (a link to the PDF above)' }]}
+          <Select label="Who emails the price list" value={s.priceList.delivery} onChange={(v) => setP({ delivery: v === 'smileox' ? 'smileox' : 'website' })}
+            options={[{ value: 'website', label: 'The website, straight away (a link to the PDF above)' }, { value: 'smileox', label: 'SmileOx automation (the contact is tagged Price List Download)' }]}
             help="Either way, every request goes to SmileOx, reception and the Enquiries list, with where the visitor came from." />
-          {s.priceList.delivery === 'website' && !s.priceList.file ? <Notice tone="warn" icon={Icon.info()}><p>Upload the PDF, or visitors will not receive anything.</p></Notice> : null}
+          {s.priceList.delivery === 'smileox' ? <Notice tone="warn" icon={Icon.info()}><p>The website will not email the price list. Only choose this once a SmileOx automation on the Price List Download tag is sending it. Visitors are told to open the PDF on the page or call.</p></Notice>
+            : <Notice tone="info" icon={Icon.info()}><p>If a SmileOx automation also emails the price list, turn its email off, or visitors will get two.</p></Notice>}
           <TextInput label="Button wording" value={s.priceList.buttonLabel} onChange={(v) => setP({ buttonLabel: v })} />
           <TextArea label="Consent wording (next to the tick box)" value={s.priceList.consentText} onChange={(v) => setP({ consentText: v })} help="A link to the Privacy Statement is added after it." />
           <TextArea label="Thank-you message" value={s.priceList.thankYou} onChange={(v) => setP({ thankYou: v })} help="Shown in place of the form once it is sent." />
